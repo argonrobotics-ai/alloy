@@ -159,8 +159,7 @@ def _reply(server: Server, line: str) -> str | None:
         return json.dumps(reply, allow_nan=False)
     except (TypeError, ValueError) as exc:
         log.exception("a reply could not be written as JSON")
-        rid = reply.get("id") if isinstance(reply, dict) else None
-        return json.dumps(_error(rid if isinstance(rid, (str, int)) else None, INTERNAL_ERROR,
+        return json.dumps(_error(_valid_id(reply), INTERNAL_ERROR,
                                  bounded(f"the reply is not valid JSON: {exc}")))
 
 
