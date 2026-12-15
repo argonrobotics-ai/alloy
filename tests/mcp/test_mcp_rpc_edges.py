@@ -62,3 +62,12 @@ def test_valid_edges_still_work():
                   json.dumps({"jsonrpc": "2.0", "id": None, "method": "ping"}),
                   json.dumps({"jsonrpc": "2.0", "id": 3.0, "method": "ping"}))
     assert [(r["id"], r.get("result")) for r in out] == [("a", {}), (None, {}), (3.0, {})]
+
+
+def test_internal_error_reply_preserves_valid_id_on_unserializable_result(monkeypatch):
+    from alloy.mcp.server import INTERNAL_ERROR, Server, _reply
+
+    server = Server(Session(builder=fake_build))
+    monkeypatch.setattr(server, "handle", lambda _msg: {"jsonrpc": "2.0", "id": 3.0, "result": {"x": float("nan")}})
+    out = json.loads(_reply(server, json.dumps({"jsonrpc": "2.0", "id": 3.0, "method": "ping"})))
+    assert out["id"] == 3.0 and out["error"]["code"] == INTERNAL_ERROR
